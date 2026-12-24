@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { ORDER_STATUS } from "@/lib/constants";
 import type { SectorsMenu } from "@/lib/nav";
 import { publishProduction } from "@/lib/production/bus";
+import { seedSectors } from "@/lib/production/seed";
 import {
   DISPATCH_NAME,
   DISPATCH_STATUS,
@@ -26,22 +27,34 @@ const OPEN_STATUSES: string[] = [ORDER_STATUS.PREPARING, ORDER_STATUS.READY];
 type Result = { ok: true } | { ok: false; error: string };
 type Tx = Prisma.TransactionClient;
 
+/**
+ * Pizzería y Parrilla vienen prendidas, y la primera vez se cargan solas. Si no se puede (por ejemplo,
+ * faltan las tablas en la base) queda la pantalla Cocina de siempre, sin afectar al resto del sistema.
+ */
 export async function isProductionEnabled(): Promise<boolean> {
   const setting = await db.setting.findUnique({ where: { key: PRODUCTION_ENABLED_KEY } });
-  return setting?.value === "true";
+  if (setting?.value === "false") return false;
+  try {
+    if (await db.productionSector.findFirst({ where: { active: true } })) return true;
+    return await seedSectors();
+  } catch (error) {
+    console.error("[sectores] no disponibles, sigue la pantalla Cocina:", error instanceof Error ? error.message : error);
+    return false;
+  }
 }
 
 /** Lo que va en el menú en lugar de Cocina, o null mientras el módulo está apagado. */
 export async function getSectorsMenu(): Promise<SectorsMenu | null> {
-  const settings = await db.setting.findMany({ where: { key: { in: [PRODUCTION_ENABLED_KEY, DISPATCH_ENABLED_KEY] } } });
-  const isOn = (key: string) => settings.some((s) => s.key === key && s.value === "true");
-  if (!isOn(PRODUCTION_ENABLED_KEY)) return null;
-  const sectors = await db.productionSector.findMany({
-    where: { active: true },
-    select: { id: true, name: true },
-    orderBy: [{ order: "asc" }, { name: "asc" }],
-  });
-  return { sectors, dispatch: isOn(DISPATCH_ENABLED_KEY) };
+  if (!(await isProductionEnabled())) return null;
+  const [sectors, dispatch] = await Promise.all([
+    db.productionSector.findMany({
+      where: { active: true },
+      select: { id: true, name: true },
+      orderBy: [{ order: "asc" }, { name: "asc" }],
+    }),
+    db.setting.findUnique({ where: { key: DISPATCH_ENABLED_KEY } }),
+  ]);
+  return { sectors, dispatch: dispatch?.value === "true" };
 }
 
 /** Bloquea el pedido: dos sectores que terminan a la vez pasan de a uno y el último lo completa. */

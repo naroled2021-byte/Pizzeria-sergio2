@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GeneralTab } from "@/components/settings/general-tab";
 import { CashPinCard } from "@/components/settings/cash-pin-card";
@@ -39,7 +37,6 @@ export function SettingsPageClient({
         <TabsTrigger value="promotions">Promociones</TabsTrigger>
         <TabsTrigger value="print">Impresión</TabsTrigger>
         <TabsTrigger value="autoservicio">Autoservicio</TabsTrigger>
-        <TabsTrigger value="sectors">Sectores y TV</TabsTrigger>
       </TabsList>
 
       <div className="pt-4">
@@ -68,17 +65,6 @@ export function SettingsPageClient({
         </TabsContent>
         <TabsContent value="autoservicio">
           <AutoservicioTab settingsMap={settingsMap} />
-        </TabsContent>
-        <TabsContent value="sectors">
-          <div className="flex max-w-2xl flex-col items-start gap-3 rounded-2xl border bg-card p-4">
-            <p className="text-sm text-muted-foreground">
-              Qué productos van a la pantalla de cada sector (Pizzería, Parrilla), a los cuántos minutos avisa la demora y
-              el sonido.
-            </p>
-            <Button nativeButton={false} render={<Link href="/admin/sectores" />}>
-              Configurar sectores y TV
-            </Button>
-          </div>
         </TabsContent>
       </div>
     </Tabs>

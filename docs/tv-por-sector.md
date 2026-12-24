@@ -1,6 +1,6 @@
 # TV por sector: instalación y uso
 
-Cada pedido se reparte entre las TV de **Pizzería**, **Parrilla** y **Expedición**. La venta, el número, la comanda impresa, la caja y el stock no cambian. Viene apagado: hasta que se prende, todo funciona como siempre.
+Cada pedido se reparte entre las TV de **Pizzería**, **Parrilla** y **Expedición**. La venta, el número, la comanda impresa, la caja y el stock no cambian. Una vez creadas las tablas, Pizzería y Parrilla aparecen solas en el menú en lugar de Cocina.
 
 ## 1. Preparar el servidor (una sola vez)
 
@@ -14,15 +14,14 @@ Para volver atrás basta con apagar el botón "Usar las TV por sector". `prisma/
 
 ## 2. Configurar los sectores
 
-En el panel, **Configuración > Sectores y TV**:
+Pizzería y Parrilla se cargan solas con cada producto. Para corregir algo, entrar con la dirección del sistema terminada en `/admin/sectores` (no está en el menú):
 
-1. Tocar **Cargar Pizzería y Parrilla**.
-2. En **Productos**, revisar a qué TV va cada cosa. Lo que queda en "Ninguno" (las bebidas) no va a ninguna TV: se suma al entregar.
-3. En **Sectores**, ajustar a los cuántos minutos avisa que un pedido está demorado, y el volumen.
+1. En **Productos**, revisar a qué TV va cada cosa. Lo que queda en "Ninguno" (las bebidas) no va a ninguna TV: se suma al entregar.
+2. En **Sectores**, ajustar a los cuántos minutos avisa que un pedido está demorado, y el volumen.
 
 ## 3. Abrir la pantalla en cada TV
 
-**La forma simple, igual que Cocina:** en la mini PC entrar al panel con un usuario que tenga permiso de Pedidos y elegir **Pizzería** o **Parrilla** en el menú (aparecen al prender el módulo, paso 4). Queda registrado ese usuario.
+**La forma simple, igual que Cocina:** en la mini PC entrar al panel con un usuario que tenga permiso de Pedidos y elegir **Pizzería** o **Parrilla** en el menú. Queda registrado ese usuario.
 
 **La forma automática (opcional):** la TV abre sola al prender la PC, sin usuario ni clave, y solo puede tocar su sector:
 
@@ -34,9 +33,9 @@ En el panel, **Configuración > Sectores y TV**:
 
 Repetir en cada TV. Si una PC maneja dos TV, correr el instalador otra vez con `-Numero 2`; esa pantalla se vincula con su propio código.
 
-## 4. Prender
+## 4. Opciones
 
-Prender **Usar las TV por sector**. En el menú aparecen Pizzería y Parrilla en lugar de Cocina.
+Todas están en la dirección del sistema terminada en `/admin/sectores`. Para volver a la pantalla Cocina, apagar **Usar las TV por sector**.
 
 **Expedición viene apagada:** cuando terminan todos los sectores, el pedido se entrega desde Pedidos. Si alguien va a armar los pedidos con su propia pantalla, se prende con "Usar la pantalla Expedición".
 

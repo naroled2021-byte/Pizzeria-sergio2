@@ -4,7 +4,7 @@ import { formatOrderNumber } from "@/lib/format";
 import { SOUND_KEY, VOLUME_KEY, getProductionOrders } from "@/lib/production/board";
 import { SECTOR_STATUS } from "@/lib/production/rules";
 import { APP_VERSION, SCREEN_OFFLINE_MS } from "@/lib/production/screens";
-import { DISPATCH_ENABLED_KEY, PRODUCTION_ENABLED_KEY } from "@/lib/production/service";
+import { DISPATCH_ENABLED_KEY, isProductionEnabled } from "@/lib/production/service";
 
 export type SectorRow = {
   id: string;
@@ -18,8 +18,9 @@ export type SectorRow = {
 
 export async function getSectorsPageData() {
   const today = startOfDayAR();
+  const enabled = await isProductionEnabled();
   const [settings, sectors, categories, assignments, screens, todayRows, events] = await Promise.all([
-    db.setting.findMany({ where: { key: { in: [PRODUCTION_ENABLED_KEY, DISPATCH_ENABLED_KEY, SOUND_KEY, VOLUME_KEY] } } }),
+    db.setting.findMany({ where: { key: { in: [DISPATCH_ENABLED_KEY, SOUND_KEY, VOLUME_KEY] } } }),
     db.productionSector.findMany({ orderBy: [{ order: "asc" }, { name: "asc" }] }),
     db.category.findMany({
       orderBy: { order: "asc" },
@@ -34,7 +35,6 @@ export async function getSectorsPageData() {
     db.productionEvent.findMany({ orderBy: { createdAt: "desc" }, take: 60, include: { order: true, sector: true } }),
   ]);
   const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
-  const enabled = map[PRODUCTION_ENABLED_KEY] === "true";
   const orders = enabled ? await getProductionOrders() : [];
   const now = Date.now();
 
