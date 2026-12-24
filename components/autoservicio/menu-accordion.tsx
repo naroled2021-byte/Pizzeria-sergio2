@@ -14,6 +14,9 @@ import { MENU_CATEGORY_INFO } from "@/lib/business-links";
 import type { CartLine, SaleFlavor } from "@/components/sales/types";
 import type { ProductRow } from "@/components/products/types";
 
+// Tope por vez de las empanadas sueltas, solo para frenar un toque de más.
+const MAX_UNITS = 99;
+
 export type MenuCategory = { name: string; products: ProductRow[] };
 
 export function MenuAccordion({
@@ -22,6 +25,7 @@ export function MenuAccordion({
   drinks,
   quantities,
   onAdd,
+  onAddUnits,
   onAddHalfAndHalf,
   onAddChoiceLine,
 }: {
@@ -31,6 +35,8 @@ export function MenuAccordion({
   /** Unidades de cada producto que ya están en el pedido, para marcarlas en la carta. */
   quantities: Record<string, number>;
   onAdd: (product: ProductRow, flavorIds: string[]) => void;
+  /** Productos por unidad (empanadas sueltas): cuántas de cada gusto. */
+  onAddUnits: (product: ProductRow, counts: FlavorCounts) => void;
   onAddHalfAndHalf: (first: ProductRow, second: ProductRow) => void;
   onAddChoiceLine: (line: CartLine) => void;
 }) {
@@ -83,6 +89,7 @@ export function MenuAccordion({
                       flavors={flavors}
                       quantity={quantities[product.id] ?? 0}
                       onAdd={onAdd}
+                      onAddUnits={onAddUnits}
                     />
                   )
                 )}
@@ -190,20 +197,24 @@ function MenuItem({
   flavors,
   quantity,
   onAdd,
+  onAddUnits,
 }: {
   product: ProductRow;
   flavors: SaleFlavor[];
   quantity: number;
   onAdd: (product: ProductRow, flavorIds: string[]) => void;
+  onAddUnits: (product: ProductRow, counts: FlavorCounts) => void;
 }) {
   const [picking, setPicking] = useState(false);
   const [counts, setCounts] = useState<FlavorCounts>({});
   const max = product.allowsFlavors ? product.maxFlavors : 0;
   // Por docena hay que completar las empanadas justas; "max" sigue limitando los gustos distintos.
   const dozen = dozenUnits(product);
-  const limit = dozen ?? max;
+  // Las empanadas sueltas se cobran por unidad: se eligen todas las que se quieran, de cualquier gusto.
+  const byUnit = dozen === 1 && max > 0;
+  const limit = byUnit ? MAX_UNITS : (dozen ?? max);
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-  const canConfirm = dozen ? total === dozen : total > 0;
+  const canConfirm = dozen && !byUnit ? total === dozen : total > 0;
 
   function handlePlus() {
     // Los productos sin gustos se suman directo; los que llevan gustos (ej. la docena de
@@ -216,7 +227,8 @@ function MenuItem({
   }
 
   function confirmFlavors() {
-    onAdd(product, idsFromCounts(counts));
+    if (byUnit) onAddUnits(product, counts);
+    else onAdd(product, idsFromCounts(counts));
     setCounts({});
     setPicking(false);
   }
@@ -233,7 +245,7 @@ function MenuItem({
           {product.description && (
             <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{product.description}</p>
           )}
-          <p className="mt-0.5 text-sm font-semibold text-[#ff5a5f]">{currency.format(product.price)}</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#ff5a5f]">{currency.format(product.price)}{byUnit && " c/u"}</p>
         </div>
         <button
           type="button"
@@ -256,12 +268,14 @@ function MenuItem({
       {picking && (
         <div className="mt-3 rounded-2xl bg-muted p-3">
           <p className="mb-2 text-xs text-muted-foreground">
-            {dozen ? `Elegí ${dozen} empanada${dozen > 1 ? "s" : ""}` : `Elegí hasta ${limit} gusto${limit > 1 ? "s" : ""}`} ({total}/{limit}).
-            {dozen && dozen > max && flavors.length > max && ` Hasta ${max} gustos distintos.`}
+            {byUnit
+              ? `Elegí cuántas querés de cada gusto. Llevás ${total}.`
+              : `${dozen ? `Elegí ${dozen} empanadas` : `Elegí hasta ${limit} gusto${limit > 1 ? "s" : ""}`} (${total}/${limit}).`}
+            {dozen && !byUnit && flavors.length > max && ` Hasta ${max} gustos distintos.`}
           </p>
-          <FlavorCounter flavors={flavors} counts={counts} onChange={setCounts} limit={limit} maxDistinct={max} />
+          <FlavorCounter flavors={flavors} counts={counts} onChange={setCounts} limit={limit} maxDistinct={byUnit ? flavors.length : max} />
           <Button className="mt-3 w-full" disabled={!canConfirm} onClick={confirmFlavors}>
-            Agregar al pedido · {currency.format(product.price)}
+            Agregar al pedido · {currency.format(product.price * (byUnit ? Math.max(total, 1) : 1))}
           </Button>
         </div>
       )}

@@ -39,6 +39,7 @@ import { addChoiceLine } from "@/components/sales/product-choice-pickers";
 import { CHICKEN_PROMO_NAME, DRINKS_CATEGORY } from "@/lib/chicken-promo";
 import { groupFlavorNames } from "@/lib/flavor-quantities";
 import { HALF_AND_HALF_NAME } from "@/lib/half-and-half";
+import type { FlavorCounts } from "@/components/sales/flavor-counter";
 import type { CartLine, SaleFlavor } from "@/components/sales/types";
 import type { ProductRow } from "@/components/products/types";
 
@@ -305,6 +306,33 @@ export function AutoservicioClient({
     toast.success(`${product.name} agregado al pedido`);
   }
 
+  // Una línea por gusto, con su cantidad: así se cobra por unidad y la comanda dice cuántas van de cada uno.
+  function handleAddUnits(product: ProductRow, counts: FlavorCounts) {
+    const entries = Object.entries(counts);
+    setCart((prev) =>
+      entries.reduce((lines, [flavorId, count]) => {
+        const existing = lines.find((l) => l.productId === product.id && l.flavorIds[0] === flavorId);
+        if (existing) {
+          return lines.map((l) => (l.key === existing.key ? { ...l, quantity: l.quantity + count } : l));
+        }
+        return [
+          ...lines,
+          {
+            key: crypto.randomUUID(),
+            productId: product.id,
+            productName: product.name,
+            unitPrice: product.price,
+            quantity: count,
+            flavorIds: [flavorId],
+            flavorNames: [flavors.find((f) => f.id === flavorId)?.name ?? ""],
+          },
+        ];
+      }, prev)
+    );
+    const total = entries.reduce((sum, [, count]) => sum + count, 0);
+    toast.success(total === 1 ? "1 empanada agregada al pedido" : `${total} empanadas agregadas al pedido`);
+  }
+
   function handleAddHalfAndHalf(first: ProductRow, second: ProductRow) {
     setCart((prev) => [
       ...prev,
@@ -569,6 +597,7 @@ export function AutoservicioClient({
           drinks={drinks}
           quantities={quantities}
           onAdd={handleAdd}
+          onAddUnits={handleAddUnits}
           onAddHalfAndHalf={handleAddHalfAndHalf}
           onAddChoiceLine={handleAddChoiceLine}
         />

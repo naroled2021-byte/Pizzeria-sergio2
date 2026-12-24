@@ -1,8 +1,9 @@
 // La cantidad de cada gusto se guarda repitiendo el gusto en el ítem (3 de Pollo = 3 filas).
 
-/** Empanadas que trae un producto según su nombre o descripción ("1 empanada", "3 empanadas", "1/2 Docena", "Docena y media", "2 Docenas"),
+/** Empanadas que trae un producto según su nombre o descripción ("Empanada", "1 empanada", "3 empanadas", "1/2 Docena", "Docena y media", "2 Docenas"),
  *  o null si no se vende por cantidad. */
 export function dozenUnits(product: { name: string; description: string | null }): number | null {
+  if (/^empanadas?$/i.test(product.name.trim())) return 1;
   const text = `${product.name} ${product.description ?? ""}`;
   if (/docena\s+y\s+media/i.test(text)) return 18;
   if (/(1\/2|media)\s*docena/i.test(text)) return 6;
