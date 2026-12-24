@@ -164,7 +164,7 @@ export async function updateAutoservicioWaitMinutes(input: AutoservicioWaitMinut
       userId: session.user.id,
       action: "settings.update_autoservicio_wait",
       entity: "Setting",
-      metadata: JSON.stringify({ waitMinutes: d.waitMinutes, grillWaitMinutes: d.grillWaitMinutes }),
+      metadata: JSON.stringify(d),
     },
   });
 

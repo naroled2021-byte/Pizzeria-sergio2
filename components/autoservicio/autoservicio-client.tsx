@@ -36,14 +36,14 @@ import { cn } from "@/lib/utils";
 import { BUSINESS_LINKS } from "@/lib/business-links";
 import { SELF_SERVICE_DELIVERY_FEE } from "@/lib/constants";
 import { addChoiceLine } from "@/components/sales/product-choice-pickers";
-import { CHICKEN_PROMO_NAME, DRINKS_CATEGORY } from "@/lib/chicken-promo";
+import { DRINKS_CATEGORY } from "@/lib/chicken-promo";
 import { groupFlavorNames } from "@/lib/flavor-quantities";
 import { HALF_AND_HALF_NAME } from "@/lib/half-and-half";
+import { GRILL_CATEGORY, waitLines, type WaitLine, type WaitTimes } from "@/lib/wait-times";
 import type { FlavorCounts } from "@/components/sales/flavor-counter";
 import type { CartLine, SaleFlavor } from "@/components/sales/types";
 import type { ProductRow } from "@/components/products/types";
 
-const GRILL_CATEGORY = "Parrilla";
 const MENU_CATEGORY_NAMES = ["Promociones", "Pizzas", "Empanadas", GRILL_CATEGORY, DRINKS_CATEGORY];
 
 const ORDER_TYPE_OPTIONS = [
@@ -178,15 +178,12 @@ function ChoiceButtons<T extends string>({
 export function AutoservicioClient({
   products,
   flavors,
-  waitMinutes,
-  grillWaitMinutes,
+  waits,
   business,
 }: {
   products: ProductRow[];
   flavors: SaleFlavor[];
-  waitMinutes: number;
-  /** Demora de los pedidos que llevan algo de parrilla (0 = no se muestra). */
-  grillWaitMinutes: number;
+  waits: WaitTimes;
   business: AutoservicioBusiness;
 }) {
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -197,7 +194,7 @@ export function AutoservicioClient({
     total: number;
     mercadoPago: MercadoPagoInfo | null;
     scheduledTime: string | null;
-    waitMinutes: number;
+    waits: WaitLine[];
   } | null>(null);
 
   const menuCategories = useMemo(
@@ -263,12 +260,10 @@ export function AutoservicioClient({
     () => cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
     [cart]
   );
-  const hasGrillItems = cart.some((line) => {
-    const product = products.find((p) => p.id === line.productId);
-    return product?.categoryName === GRILL_CATEGORY || product?.name === CHICKEN_PROMO_NAME;
-  });
-  const orderWaitMinutes = hasGrillItems ? Math.max(waitMinutes, grillWaitMinutes) : waitMinutes;
-  const showGrillWait = grillWaitMinutes > 0 && menuCategories.some((c) => c.name === GRILL_CATEGORY);
+  const menuWaits = waitLines(
+    menuCategories.flatMap((c) => c.products),
+    waits
+  );
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const quantities = useMemo(() => {
     const map: Record<string, number> = {};
@@ -477,7 +472,10 @@ export function AutoservicioClient({
         total: res.data.total,
         mercadoPago: payWithMercadoPago ? mpInfo : null,
         scheduledTime: isScheduled ? scheduledTime : null,
-        waitMinutes: orderWaitMinutes,
+        waits: waitLines(
+          products.filter((p) => cart.some((l) => l.productId === p.id)),
+          waits
+        ),
       });
       window.scrollTo({ top: 0 });
     });
@@ -538,12 +536,12 @@ export function AutoservicioClient({
             ) : (
               "Te vamos a avisar cuando esté listo."
             )}
-            {confirmed.waitMinutes > 0 && !confirmed.scheduledTime && (
-              <>
-                <br />
-                Demora estimada: <span className="font-semibold text-foreground">{confirmed.waitMinutes} minutos</span>.
-              </>
-            )}
+            {!confirmed.scheduledTime &&
+              confirmed.waits.map((line) => (
+                <span key={line.label} className="block">
+                  {line.label}: <span className="font-semibold text-foreground">{line.minutes} minutos</span>.
+                </span>
+              ))}
           </p>
           {confirmed.mercadoPago && <MercadoPagoTransferBox info={confirmed.mercadoPago} total={confirmed.total} />}
           <Button className="mt-2" size="lg" onClick={resetForm}>
@@ -574,20 +572,14 @@ export function AutoservicioClient({
       </nav>
 
       <div className="flex flex-col gap-6 px-4 py-6">
-        {(waitMinutes > 0 || showGrillWait) && (
+        {menuWaits.length > 0 && (
           <div className="flex flex-col items-center gap-1 rounded-3xl bg-primary/15 px-4 py-2 text-sm font-medium text-[#ff8a8d]">
-            {waitMinutes > 0 && (
-              <p className="flex items-center gap-2">
+            {menuWaits.map((line) => (
+              <p key={line.label} className="flex items-center gap-2">
                 <Clock className="size-4 shrink-0" />
-                Demora estimada: {waitMinutes} minutos
+                {line.label}: {line.minutes} minutos
               </p>
-            )}
-            {showGrillWait && (
-              <p className="flex items-center gap-2">
-                <Clock className="size-4 shrink-0" />
-                Demora de parrilla: {grillWaitMinutes} minutos
-              </p>
-            )}
+            ))}
           </div>
         )}
 
@@ -595,6 +587,7 @@ export function AutoservicioClient({
           categories={menuCategories}
           flavors={flavors}
           drinks={drinks}
+          waits={waits}
           quantities={quantities}
           onAdd={handleAdd}
           onAddUnits={handleAddUnits}

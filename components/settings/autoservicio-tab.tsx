@@ -54,12 +54,12 @@ export function AutoservicioTab({ settingsMap }: { settingsMap: Record<string, s
       </div>
 
       <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-        Se muestra en la pantalla de confirmación de Autoservicio: &quot;Tu pedido va a estar listo en
-        aproximadamente X minutos&quot;. Dejalo en 0 para no mostrar ningún tiempo estimado.
+        Pizzería y parrilla tienen cada una su demora. El cliente las ve en la carta y al confirmar el
+        pedido. Dejalas en 0 para no mostrar ningún tiempo.
       </p>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="waitMinutes">Demora estimada (minutos)</Label>
+        <Label htmlFor="waitMinutes">Demora de pizzería (minutos)</Label>
         <Input
           id="waitMinutes"
           type="number"
@@ -73,7 +73,7 @@ export function AutoservicioTab({ settingsMap }: { settingsMap: Record<string, s
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="grillWaitMinutes">Demora de parrilla (minutos)</Label>
-        <p className="text-xs text-muted-foreground">Para los pedidos que llevan algo de parrilla.</p>
+        <p className="text-xs text-muted-foreground">En 0 no se muestra. Se ve cuando hay productos de parrilla activos.</p>
         <Input
           id="grillWaitMinutes"
           type="number"

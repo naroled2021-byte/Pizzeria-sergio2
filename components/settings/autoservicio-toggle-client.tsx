@@ -88,9 +88,9 @@ export function AutoservicioToggleClient({
         </Button>
 
         <div className="mt-2 flex w-full flex-col gap-1.5 border-t pt-4 text-left">
-          <Label htmlFor="waitMinutes">Demora estimada (minutos)</Label>
+          <Label htmlFor="waitMinutes">Demora de pizzería (minutos)</Label>
           <p className="text-xs text-muted-foreground">
-            Se muestra a los clientes cuando hacen un pedido. Dejalo en 0 para no mostrar ningún tiempo.
+            Para pizzas, empanadas y promociones. En 0 no se muestra.
           </p>
           <Input
             id="waitMinutes"
@@ -104,7 +104,7 @@ export function AutoservicioToggleClient({
           <Label htmlFor="grillWaitMinutes" className="mt-2">
             Demora de parrilla (minutos)
           </Label>
-          <p className="text-xs text-muted-foreground">Para los pedidos que llevan algo de parrilla.</p>
+          <p className="text-xs text-muted-foreground">En 0 no se muestra. Se ve cuando hay productos de parrilla activos.</p>
           <Input
             id="grillWaitMinutes"
             type="number"

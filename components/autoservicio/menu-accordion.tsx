@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Clock, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { currency } from "@/lib/format";
@@ -11,6 +11,7 @@ import { hasProductChoices } from "@/components/sales/product-choice-dialog";
 import { dozenUnits } from "@/lib/flavor-quantities";
 import { HALF_AND_HALF_CATEGORY, HALF_AND_HALF_NAME } from "@/lib/half-and-half";
 import { MENU_CATEGORY_INFO } from "@/lib/business-links";
+import { categoryWait, type WaitTimes } from "@/lib/wait-times";
 import type { CartLine, SaleFlavor } from "@/components/sales/types";
 import type { ProductRow } from "@/components/products/types";
 
@@ -23,6 +24,7 @@ export function MenuAccordion({
   categories,
   flavors,
   drinks,
+  waits,
   quantities,
   onAdd,
   onAddUnits,
@@ -32,6 +34,7 @@ export function MenuAccordion({
   categories: MenuCategory[];
   flavors: SaleFlavor[];
   drinks: ProductRow[];
+  waits: WaitTimes;
   /** Unidades de cada producto que ya están en el pedido, para marcarlas en la carta. */
   quantities: Record<string, number>;
   onAdd: (product: ProductRow, flavorIds: string[]) => void;
@@ -55,6 +58,7 @@ export function MenuAccordion({
       {categories.map((category) => {
         const open = openCategory === category.name;
         const info = MENU_CATEGORY_INFO[category.name];
+        const wait = categoryWait(category.name, waits);
         return (
           <section key={category.name} className="overflow-hidden rounded-3xl shadow-lg shadow-black/30">
             <button
@@ -67,6 +71,12 @@ export function MenuAccordion({
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold leading-tight">{category.name}</h2>
                 {info && <p className="text-sm text-white/85">{info.subtitle}</p>}
+                {wait > 0 && (
+                  <p className="mt-1 flex w-fit items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-0.5 text-sm font-semibold">
+                    <Clock className="size-3.5" />
+                    Demora: {wait} min
+                  </p>
+                )}
               </div>
               <ChevronDown className={cn("size-6 shrink-0 transition-transform", open && "rotate-180")} />
             </button>

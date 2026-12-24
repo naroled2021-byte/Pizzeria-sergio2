@@ -8,7 +8,15 @@ export default async function DesactivarAutoservicioPage() {
   await requireSession();
 
   const settings = await db.setting.findMany({
-    where: { key: { in: ["autoservicio.enabled", "autoservicio.waitMinutes", "autoservicio.grillWaitMinutes"] } },
+    where: {
+      key: {
+        in: [
+          "autoservicio.enabled",
+          "autoservicio.waitMinutes",
+          "autoservicio.grillWaitMinutes",
+        ],
+      },
+    },
   });
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
   const enabled = settingsMap["autoservicio.enabled"] !== "false";
