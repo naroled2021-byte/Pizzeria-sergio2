@@ -35,3 +35,18 @@ export function rebuildNotes(
   const lines = [name && `Nombre: ${name}`, ...kept, observations && `Obs: ${observations}`].filter(Boolean);
   return lines.length > 0 ? lines.join("\n") : null;
 }
+
+/**
+ * Las notas del pedido mezclan el dato de pago ("Paga con $...", "Paga por transferencia..."),
+ * el horario programado ("PROGRAMADO: ...", que acá se muestra aparte) y las observaciones del
+ * cliente ("Obs: ..."). En cocina solo interesan las observaciones.
+ */
+export function kitchenNotes(notes: string | null) {
+  if (!notes) return null;
+  const lines = notes
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("Paga con") && !l.startsWith("Paga por") && !l.startsWith("PROGRAMADO"))
+    .map((l) => l.replace(/^Obs:\s*/, ""));
+  return lines.length ? lines.join(" · ") : null;
+}

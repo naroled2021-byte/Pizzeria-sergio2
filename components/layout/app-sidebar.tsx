@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock, ShieldAlert } from "lucide-react";
-import { NAV_ITEMS } from "@/lib/nav";
+import { navItems, type SectorsMenu } from "@/lib/nav";
 import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
@@ -17,7 +17,13 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-export function AppSidebar({ permissions }: { permissions: string[] }) {
+export function AppSidebar({
+  permissions,
+  sectorsMenu,
+}: {
+  permissions: string[];
+  sectorsMenu: SectorsMenu | null;
+}) {
   const pathname = usePathname();
 
   return (
@@ -39,7 +45,7 @@ export function AppSidebar({ permissions }: { permissions: string[] }) {
           <SidebarGroupLabel>Módulos</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV_ITEMS.map((item) => {
+              {navItems(sectorsMenu).map((item) => {
                 const isActive = pathname === item.href;
                 const hasPermission = !item.permission || permissions.includes(item.permission);
                 const isUnlocked = item.available && hasPermission;

@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   CookingPot,
   Power,
+  Flame,
+  PackageCheck,
 } from "lucide-react";
 
 export type NavItem = {
@@ -26,6 +28,25 @@ export type NavItem = {
   permission?: string;
   available: boolean;
 };
+
+export type SectorsMenu = { sectors: { id: string; name: string }[]; dispatch: boolean };
+
+/** Con las TV por sector prendidas, sus pantallas ocupan en el menú el lugar de Cocina. */
+export function navItems(menu: SectorsMenu | null): NavItem[] {
+  if (!menu) return NAV_ITEMS;
+  const screen = (label: string, slug: string, icon: LucideIcon): NavItem => ({
+    label,
+    href: `/cocina/${slug}`,
+    icon,
+    permission: "orders.manage",
+    available: true,
+  });
+  const items = [
+    ...menu.sectors.map((s) => screen(s.name, s.id, /pizz/i.test(s.name) ? Pizza : /parrill/i.test(s.name) ? Flame : CookingPot)),
+    ...(menu.dispatch ? [screen("Expedición", "expedicion", PackageCheck)] : []),
+  ];
+  return NAV_ITEMS.flatMap((item) => (item.href === "/cocina" ? items : [item]));
+}
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard, permission: "dashboard.view", available: true },

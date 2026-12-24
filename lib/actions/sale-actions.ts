@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { saleSchema, type SaleInput } from "@/lib/validations/sale";
@@ -17,6 +18,7 @@ import { deductStockForSale } from "@/lib/stock-deduction";
 import { formatOrderNumber } from "@/lib/format";
 import { resolveItemChoices } from "@/lib/item-choices";
 import { dateKeyAR } from "@/lib/date-ar";
+import { notifyOrderChanged } from "@/lib/production/service";
 
 type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -156,6 +158,7 @@ export async function createSale(
     return order;
   }, { timeout: 15000 });
 
+  after(() => notifyOrderChanged(result.id));
   revalidatePath("/admin/ventas");
   revalidatePath("/admin");
   return {
@@ -214,6 +217,7 @@ export async function cancelSale(orderId: string): Promise<ActionResult> {
     },
   });
 
+  after(() => notifyOrderChanged(orderId));
   revalidatePath("/admin/ventas");
   revalidatePath("/admin/pedidos");
   revalidatePath("/admin");

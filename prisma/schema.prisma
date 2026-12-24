@@ -65,6 +65,7 @@ model Category {
   order    Int       @default(0)
   active   Boolean   @default(true)
   products Product[]
+  sectorAssignments SectorAssignment[]
 }
 
 model Product {
@@ -87,6 +88,7 @@ model Product {
   orderItems OrderItem[]
   recipes    Recipe[]
   promotions PromotionProduct[]
+  sectorAssignments SectorAssignment[]
 }
 
 model Flavor {
@@ -256,6 +258,9 @@ model Order {
   payments          Payment[]
   cashMovements     CashMovement[]
   inventoryMovements InventoryMovement[]
+  production        OrderProduction?
+  sectors           OrderSector[]
+  productionEvents  ProductionEvent[]
 
   @@unique([channel, dayKey, channelNumber])
 }
@@ -422,4 +427,107 @@ model AuditLog {
   entityId  String?
   metadata  String?
   createdAt DateTime @default(now())
+}
+
+// ---------- Sectores de producción y TV ----------
+// Solo reparten visualmente el pedido entre las pantallas: la venta, la comanda y la numeración
+// siguen siendo las de Order. Ver lib/production.
+
+model ProductionSector {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  order         Int      @default(0)
+  active        Boolean  @default(true)
+  targetMinutes Int      @default(20) // pasado este tiempo la TV avisa que está demorado
+  createdAt     DateTime @default(now())
+
+  assignments SectorAssignment[]
+  orders      OrderSector[]
+  screens     ProductionScreen[]
+  events      ProductionEvent[]
+}
+
+// A qué sector va cada categoría o, si tiene filas propias, cada producto. sectorId null = ninguno
+// (bebidas): se ve solo en Expedición.
+model SectorAssignment {
+  id         String            @id @default(cuid())
+  categoryId String?
+  category   Category?         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  productId  String?
+  product    Product?          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sectorId   String?
+  sector     ProductionSector? @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId])
+  @@index([productId])
+}
+
+// Estado de producción y de armado del pedido completo.
+model OrderProduction {
+  id              String    @id @default(cuid())
+  orderId         String    @unique
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status          String    @default("PENDING") // PENDING | ASSEMBLING | READY | DELIVERED (armado en Expedición)
+  items           Json      @default("[]") // foto de los ítems, para detectar lo agregado o cancelado
+  completedAt     DateTime? // cuándo terminaron todos los sectores
+  assembledById   String?
+  assembledByName String?
+  assemblyStartedAt DateTime?
+  assembledAt     DateTime?
+  deliveredAt     DateTime?
+  deliveredTo     String? // DELIVERY | CUSTOMER
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+// La parte del pedido que prepara cada sector.
+model OrderSector {
+  id         String           @id @default(cuid())
+  orderId    String
+  order      Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sectorId   String
+  sector     ProductionSector @relation(fields: [sectorId], references: [id])
+  status     String           @default("PENDING") // PENDING | IN_PROGRESS | DONE | CANCELLED
+  items      Json             @default("[]")
+  changes    Json             @default("[]") // "+ 1x Chorizo", "- 1x Morcilla" desde que entró
+  rev        Int              @default(1) // sube con cada cambio de ítems: evita dar por listo algo que no se vio
+  startedAt  DateTime?
+  finishedAt DateTime?
+  finishedBy String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([orderId, sectorId])
+  @@index([sectorId, createdAt])
+}
+
+// Una mini PC con su TV. sectorId null = Expedición. Se vincula una vez con un código.
+model ProductionScreen {
+  id            String            @id @default(cuid())
+  name          String
+  sectorId      String?
+  sector        ProductionSector? @relation(fields: [sectorId], references: [id])
+  active        Boolean           @default(true)
+  tokenHash     String?           @unique
+  pairCode      String?           @unique
+  pairExpiresAt DateTime?
+  lastSeenAt    DateTime?
+  ip            String?
+  version       String?
+  createdAt     DateTime          @default(now())
+}
+
+model ProductionEvent {
+  id        String            @id @default(cuid())
+  orderId   String
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sectorId  String?
+  sector    ProductionSector? @relation(fields: [sectorId], references: [id])
+  type      String
+  actor     String // pantalla o usuario que lo hizo
+  detail    String?
+  createdAt DateTime          @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
 }

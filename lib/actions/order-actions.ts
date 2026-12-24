@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
 import { CASH_MOVEMENT_TYPE, INVENTORY_MOVEMENT_TYPE, ORDER_STATUS, ORDER_TYPE, PAYMENT_METHOD } from "@/lib/constants";
@@ -9,6 +10,7 @@ import { formatOrderNumber } from "@/lib/format";
 import { itemFlavorLimit, productShare } from "@/lib/flavor-quantities";
 import { halvesFromNote } from "@/lib/half-and-half";
 import { rebuildNotes } from "@/lib/order-notes";
+import { notifyOrderChanged } from "@/lib/production/service";
 import { updateOrderSchema, type UpdateOrderInput } from "@/lib/validations/order";
 
 type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -87,6 +89,8 @@ export async function updateOrderStatus(orderId: string, status: string): Promis
       metadata: JSON.stringify({ number: order.number, from: order.status, to: status }),
     },
   });
+
+  after(() => notifyOrderChanged(orderId, { from: order.status, to: status }));
 
   revalidatePath("/admin/pedidos");
   revalidatePath("/cocina");
@@ -277,6 +281,7 @@ export async function updateOrder(input: UpdateOrderInput): Promise<ActionResult
     });
   }, { timeout: 15000 });
 
+  after(() => notifyOrderChanged(order.id));
   revalidatePath("/admin/pedidos");
   revalidatePath("/cocina");
   revalidatePath("/admin");

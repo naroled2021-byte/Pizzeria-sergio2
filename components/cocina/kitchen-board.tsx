@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatOrderNumber } from "@/lib/format";
+import { kitchenNotes } from "@/lib/order-notes";
 import { playNotificationSound } from "@/lib/notification-sound";
 import { ORDER_CHANNEL, ORDER_CHANNEL_LABEL, ORDER_STATUS, ORDER_TYPE } from "@/lib/constants";
 import { updateOrderStatus } from "@/lib/actions/order-actions";
@@ -57,26 +58,18 @@ const timeAR = new Intl.DateTimeFormat("es-AR", {
   hourCycle: "h23",
 });
 
-/**
- * Las notas del pedido mezclan el dato de pago ("Paga con $...", "Paga por transferencia..."),
- * el horario programado ("PROGRAMADO: ...", que acá se muestra aparte) y las observaciones del
- * cliente ("Obs: ..."). En cocina solo interesan las observaciones.
- */
-function kitchenNotes(notes: string | null) {
-  if (!notes) return null;
-  const lines = notes
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith("Paga con") && !l.startsWith("Paga por") && !l.startsWith("PROGRAMADO"))
-    .map((l) => l.replace(/^Obs:\s*/, ""));
-  return lines.length ? lines.join(" · ") : null;
-}
-
 function minutesSince(iso: string, now: number) {
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
 }
 
-export function KitchenBoard({ orders }: { orders: KitchenOrder[] }) {
+export function KitchenBoard({
+  orders,
+  readOnly,
+}: {
+  orders: KitchenOrder[];
+  /** Con las TV por sector prendidas, "Listo" se marca en cada TV y no acá. */
+  readOnly: boolean;
+}) {
   const router = useRouter();
   const knownIds = useRef<Set<string> | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -140,7 +133,9 @@ export function KitchenBoard({ orders }: { orders: KitchenOrder[] }) {
               {orders.length}
             </span>
           </h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Para preparar · se actualiza solo</p>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            {readOnly ? "Solo para mirar: cada sector marca lo suyo en su TV" : "Para preparar · se actualiza solo"}
+          </p>
         </div>
         <Button variant="outline" size="sm" className="gap-1.5" onClick={toggleSound}>
           {soundEnabled ? <Bell className="size-4" /> : <BellOff className="size-4" />}
@@ -180,7 +175,7 @@ export function KitchenBoard({ orders }: { orders: KitchenOrder[] }) {
                 ) : (
                   <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
                     {channelOrders.map((order) => (
-                      <KitchenTicket key={order.id} order={order} now={now} />
+                      <KitchenTicket key={order.id} order={order} now={now} readOnly={readOnly} />
                     ))}
                   </div>
                 )}
@@ -193,7 +188,7 @@ export function KitchenBoard({ orders }: { orders: KitchenOrder[] }) {
   );
 }
 
-function KitchenTicket({ order, now }: { order: KitchenOrder; now: number }) {
+function KitchenTicket({ order, now, readOnly }: { order: KitchenOrder; now: number; readOnly: boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const minutes = minutesSince(order.createdAt, now);
@@ -286,7 +281,7 @@ function KitchenTicket({ order, now }: { order: KitchenOrder; now: number }) {
         </p>
       )}
 
-      <div className="mt-auto flex items-center gap-3 border-t border-white/5 px-4 py-3">
+      {!readOnly && <div className="mt-auto flex items-center gap-3 border-t border-white/5 px-4 py-3">
         <Button
           size="lg"
           className="ml-auto h-12 gap-2 rounded-2xl bg-[#22c55e] px-6 text-lg font-bold text-white hover:bg-[#16a34a]"
@@ -296,7 +291,7 @@ function KitchenTicket({ order, now }: { order: KitchenOrder; now: number }) {
           {isPending ? <Loader2 className="size-5 animate-spin" /> : <Check className="size-5" />}
           Listo
         </Button>
-      </div>
+      </div>}
     </article>
   );
 }
