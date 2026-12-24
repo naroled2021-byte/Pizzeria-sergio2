@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { dateKeyAR } from "@/lib/date-ar";
 import { ORDER_STATUS, getStockStatus } from "@/lib/constants";
+import { LOOSE_EMPANADA_NAME } from "@/lib/flavor-quantities";
 import { formatOrderNumber } from "@/lib/format";
 import type { DateRange } from "@/lib/date-range";
 
@@ -71,10 +72,13 @@ export async function getProductsReport({ from, to }: DateRange) {
 
   const map = new Map<string, { name: string; quantity: number; revenue: number }>();
   for (const it of items) {
-    const prev = map.get(it.productId) ?? { name: it.product.name, quantity: 0, revenue: 0 };
+    // Las empanadas sueltas van en su propia fila: no son paquetes de 3.
+    const loose = it.format === LOOSE_EMPANADA_NAME;
+    const key = loose ? `${it.productId}|suelta` : it.productId;
+    const prev = map.get(key) ?? { name: loose ? LOOSE_EMPANADA_NAME : it.product.name, quantity: 0, revenue: 0 };
     prev.quantity += it.quantity;
     prev.revenue += it.subtotal;
-    map.set(it.productId, prev);
+    map.set(key, prev);
   }
 
   return Array.from(map.values()).sort((a, b) => b.quantity - a.quantity);
@@ -85,13 +89,13 @@ export async function getFlavorsReport({ from, to }: DateRange) {
     where: {
       orderItem: { order: { createdAt: { gte: from, lte: to }, status: notCancelled } },
     },
-    include: { flavor: true },
+    include: { flavor: true, orderItem: { select: { quantity: true } } },
   });
 
   const map = new Map<string, { name: string; count: number }>();
   for (const it of items) {
     const prev = map.get(it.flavorId) ?? { name: it.flavor.name, count: 0 };
-    prev.count += 1;
+    prev.count += it.orderItem.quantity;
     map.set(it.flavorId, prev);
   }
 

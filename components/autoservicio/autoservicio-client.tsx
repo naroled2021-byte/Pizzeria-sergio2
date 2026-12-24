@@ -16,6 +16,7 @@ import {
   Share2,
   ShoppingBag,
   Store,
+  Tag,
   Trash2,
   Wallet,
   Zap,
@@ -27,7 +28,9 @@ import { CashInput } from "@/components/autoservicio/cash-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DrinksOffer } from "@/components/autoservicio/drinks-offer";
-import { MenuAccordion } from "@/components/autoservicio/menu-accordion";
+import { MenuAccordion, MenuItem } from "@/components/autoservicio/menu-accordion";
+import { ProductChoiceItem } from "@/components/autoservicio/product-choice-item";
+import { hasProductChoices } from "@/components/sales/product-choice-dialog";
 import { InstagramIcon, WhatsAppIcon } from "@/components/autoservicio/brand-icons";
 import { PizzaIllustration } from "@/components/autoservicio/pizza-illustration";
 import { createSelfServiceOrder, getMercadoPagoTransferInfo } from "@/lib/actions/self-service-actions";
@@ -40,6 +43,7 @@ import { DRINKS_CATEGORY } from "@/lib/chicken-promo";
 import { groupFlavorNames } from "@/lib/flavor-quantities";
 import { HALF_AND_HALF_NAME } from "@/lib/half-and-half";
 import { GRILL_CATEGORY, waitLines, type WaitLine, type WaitTimes } from "@/lib/wait-times";
+import { bestPromotion, isCombo, promotionSummary, type PromotionRule } from "@/lib/promotions";
 import type { FlavorCounts } from "@/components/sales/flavor-counter";
 import type { CartLine, SaleFlavor } from "@/components/sales/types";
 import type { ProductRow } from "@/components/products/types";
@@ -179,11 +183,14 @@ export function AutoservicioClient({
   products,
   flavors,
   waits,
+  promotions,
   business,
 }: {
   products: ProductRow[];
   flavors: SaleFlavor[];
   waits: WaitTimes;
+  /** Las que descuentan hoy. El descuento final lo calcula el servidor con la misma cuenta. */
+  promotions: PromotionRule[];
   business: AutoservicioBusiness;
 }) {
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -264,6 +271,9 @@ export function AutoservicioClient({
     menuCategories.flatMap((c) => c.products),
     waits
   );
+  const discountPromotions = promotions.filter((p) => !isCombo(p));
+  const comboIds = promotions.filter(isCombo).flatMap((p) => p.productIds);
+  const combos = products.filter((p) => comboIds.includes(p.id));
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const quantities = useMemo(() => {
     const map: Record<string, number> = {};
@@ -274,7 +284,11 @@ export function AutoservicioClient({
     return map;
   }, [cart]);
   const deliveryFee = orderType === "DELIVERY" ? SELF_SERVICE_DELIVERY_FEE : 0;
-  const total = subtotal + deliveryFee;
+  const promotion = bestPromotion(
+    promotions,
+    cart.map((l) => ({ ...l, isHalf: !!l.halfProductId }))
+  );
+  const total = subtotal - (promotion?.discount ?? 0) + deliveryFee;
 
   function handleAdd(product: ProductRow, flavorIds: string[]) {
     const names = groupFlavorNames(flavorIds.map((id) => flavors.find((f) => f.id === id)?.name ?? "").filter(Boolean));
@@ -583,6 +597,53 @@ export function AutoservicioClient({
           </div>
         )}
 
+        {(discountPromotions.length > 0 || combos.length > 0) && (
+          <div className="flex flex-col gap-2 rounded-3xl bg-[#22c55e]/15 px-4 py-3 ring-1 ring-[#22c55e]/40">
+            <p className="flex items-center gap-2 text-sm font-bold text-[#4ade80]">
+              <Tag className="size-4 shrink-0" />
+              Promos de hoy
+            </p>
+            {discountPromotions.map((p) => (
+              <div key={p.name}>
+                <p className="text-sm font-semibold">{p.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {promotionSummary(
+                    p,
+                    products.filter((x) => p.productIds.includes(x.id)).map((x) => x.name)
+                  )}
+                </p>
+              </div>
+            ))}
+            {discountPromotions.length > 0 && (
+              <p className="text-xs text-muted-foreground">Se descuentan solas. No se suman entre sí.</p>
+            )}
+            {combos.length > 0 && (
+              <ul className="-mx-2 divide-y divide-border overflow-hidden rounded-2xl bg-card">
+                {combos.map((product) =>
+                  hasProductChoices(product) ? (
+                    <ProductChoiceItem
+                      key={product.id}
+                      product={product}
+                      drinks={drinks}
+                      quantity={quantities[product.id] ?? 0}
+                      onAdd={handleAddChoiceLine}
+                    />
+                  ) : (
+                    <MenuItem
+                      key={product.id}
+                      product={product}
+                      flavors={flavors}
+                      quantity={quantities[product.id] ?? 0}
+                      onAdd={handleAdd}
+                      onAddUnits={handleAddUnits}
+                    />
+                  )
+                )}
+              </ul>
+            )}
+          </div>
+        )}
+
         <MenuAccordion
           categories={menuCategories}
           flavors={flavors}
@@ -768,6 +829,12 @@ export function AutoservicioClient({
                 <span className="text-muted-foreground">Subtotal</span>
                 <span>{currency.format(subtotal)}</span>
               </div>
+              {promotion && (
+                <div className="flex justify-between gap-3 font-medium text-[#4ade80]">
+                  <span>{promotion.name}</span>
+                  <span className="shrink-0">-{currency.format(promotion.discount)}</span>
+                </div>
+              )}
               {deliveryFee > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Envío</span>

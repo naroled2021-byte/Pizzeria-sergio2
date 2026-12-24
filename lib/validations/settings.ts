@@ -48,6 +48,7 @@ export const promotionSchema = z.object({
   value: z.coerce.number().min(0).optional(),
   minQuantity: z.coerce.number().int().min(0).optional(),
   daysOfWeek: z.string().trim().max(40).optional().or(z.literal("")),
+  productIds: z.array(z.string().min(1)).max(200).default([]),
   startDate: z.string().optional().or(z.literal("")),
   endDate: z.string().optional().or(z.literal("")),
   active: z.boolean().default(true),
@@ -58,4 +59,4 @@ export type ThemeSettingsInput = z.infer<typeof themeSettingsSchema>;
 export type PrintSettingsInput = z.infer<typeof printSettingsSchema>;
 export type AutoservicioSettingsInput = z.infer<typeof autoservicioSettingsSchema>;
 export type AutoservicioWaitMinutesInput = z.infer<typeof autoservicioWaitMinutesSchema>;
-export type PromotionInput = z.infer<typeof promotionSchema>;
+export type PromotionInput = z.input<typeof promotionSchema>;

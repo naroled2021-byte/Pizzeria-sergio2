@@ -12,4 +12,13 @@ export type PromotionRow = {
   startDate: string | null;
   endDate: string | null;
   active: boolean;
+  productIds: string[];
+};
+
+export type PromotionProductOption = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  category: { name: string };
 };

@@ -1,6 +1,8 @@
 import { ShoppingBag } from "lucide-react";
 import { getSalesPageData } from "@/lib/queries/sales";
+import { getTodayPromotions } from "@/lib/queries/promotions";
 import { db } from "@/lib/db";
+import { EMPANADAS_CATEGORY, LOOSE_EMPANADA_NAME, dozenUnits, isLoosePack, looseUnitPrice } from "@/lib/flavor-quantities";
 import { AutoservicioClient } from "@/components/autoservicio/autoservicio-client";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +21,10 @@ const SETTING_KEYS = [
 ];
 
 export default async function AutoservicioPage() {
-  const [{ products, flavors }, autoservicioSettings] = await Promise.all([
+  const [{ products, flavors }, autoservicioSettings, promotions] = await Promise.all([
     getSalesPageData(),
     db.setting.findMany({ where: { key: { in: SETTING_KEYS } } }),
+    getTodayPromotions(),
   ]);
   const settingsMap = Object.fromEntries(autoservicioSettings.map((s) => [s.key, s.value]));
   const waits = {
@@ -50,16 +53,27 @@ export default async function AutoservicioPage() {
     );
   }
 
+  // Las 3 empanadas se ofrecen sueltas, salvo que ya haya un producto cargado por unidad.
+  const hasUnitProduct = products.some(
+    (p) => p.category.name === EMPANADAS_CATEGORY && p.allowsFlavors && dozenUnits(p) === 1
+  );
+  const menuProducts = products.flatMap((p) => {
+    if (!isLoosePack(p, p.category.name)) return [p];
+    if (hasUnitProduct) return [];
+    return [{ ...p, name: LOOSE_EMPANADA_NAME, description: null, price: looseUnitPrice(p.price), maxFlavors: 1 }];
+  });
+
   return (
     <AutoservicioClient
       waits={waits}
+      promotions={promotions}
       business={{
         name: businessName,
         address: settingsMap["business.address"] ?? "",
         phone: settingsMap["business.phone"] ?? "",
         coverUrl: settingsMap["autoservicio.coverUrl"] || DEFAULT_COVER_URL,
       }}
-      products={products.map((p) => ({
+      products={menuProducts.map((p) => ({
         id: p.id,
         name: p.name,
         description: p.description,

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { LOOSE_EMPANADA_NAME } from "@/lib/flavor-quantities";
 import { ORDER_STATUS, PAYMENT_METHOD_LABEL, getStockStatus } from "@/lib/constants";
 import { computeExpectedCash } from "@/lib/cash-utils";
 import { startOfDayAR, startOfMonthAR, dateKeyAR, hourAR } from "@/lib/date-ar";
@@ -48,7 +49,7 @@ export async function getDashboardData() {
     }),
     db.orderItem.findMany({
       where: { order: { createdAt: { gte: sevenDaysAgo }, status: { not: ORDER_STATUS.CANCELLED } } },
-      select: { quantity: true, subtotal: true, product: { select: { name: true } } },
+      select: { quantity: true, subtotal: true, format: true, product: { select: { name: true } } },
     }),
     db.orderItemFlavor.findMany({
       where: {
@@ -56,7 +57,7 @@ export async function getDashboardData() {
           order: { createdAt: { gte: sevenDaysAgo }, status: { not: ORDER_STATUS.CANCELLED } },
         },
       },
-      select: { flavor: { select: { name: true } } },
+      select: { flavor: { select: { name: true } }, orderItem: { select: { quantity: true } } },
     }),
     db.cashRegister.findFirst({
       where: { status: "OPEN" },
@@ -101,7 +102,8 @@ export async function getDashboardData() {
   // Productos más vendidos
   const productTotals = new Map<string, number>();
   for (const it of itemsSoldLast30Days) {
-    productTotals.set(it.product.name, (productTotals.get(it.product.name) ?? 0) + it.quantity);
+    const name = it.format === LOOSE_EMPANADA_NAME ? LOOSE_EMPANADA_NAME : it.product.name;
+    productTotals.set(name, (productTotals.get(name) ?? 0) + it.quantity);
   }
   const topProducts = Array.from(productTotals.entries())
     .map(([name, quantity]) => ({ name, quantity }))
@@ -111,7 +113,7 @@ export async function getDashboardData() {
   // Sabores más vendidos
   const flavorTotals = new Map<string, number>();
   for (const it of flavorsSoldLast30Days) {
-    flavorTotals.set(it.flavor.name, (flavorTotals.get(it.flavor.name) ?? 0) + 1);
+    flavorTotals.set(it.flavor.name, (flavorTotals.get(it.flavor.name) ?? 0) + it.orderItem.quantity);
   }
   const topFlavors = Array.from(flavorTotals.entries())
     .map(([name, quantity]) => ({ name, quantity }))

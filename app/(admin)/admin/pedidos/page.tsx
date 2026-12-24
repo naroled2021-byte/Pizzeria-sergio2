@@ -4,7 +4,7 @@ import { getTicketSettings } from "@/lib/queries/settings";
 import { KanbanBoard } from "@/components/orders/kanban-board";
 import { itemDetailNames } from "@/lib/comanda-text";
 import { db } from "@/lib/db";
-import { flavorLimit } from "@/lib/flavor-quantities";
+import { flavorLimit, itemFlavorLimit } from "@/lib/flavor-quantities";
 import { itemDisplayName } from "@/lib/half-and-half";
 
 export default async function PedidosPage() {
@@ -63,7 +63,7 @@ export default async function PedidosPage() {
             productId: it.productId,
             baseDetail: itemDetailNames(it.product, [], it.notes),
             flavors: it.flavors.map((f) => ({ id: f.flavorId, name: f.flavor.name })),
-            flavorLimit: flavorLimit(it.product),
+            flavorLimit: itemFlavorLimit(it),
             maxDistinct: it.product.maxFlavors,
           })),
           itemsSummary: o.items

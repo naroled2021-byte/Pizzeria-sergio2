@@ -12,10 +12,12 @@ import {
   SELF_SERVICE_DELIVERY_FEE,
 } from "@/lib/constants";
 import { formatOrderNumber } from "@/lib/format";
-import { dozenUnits } from "@/lib/flavor-quantities";
+import { LOOSE_EMPANADA_NAME, dozenUnits, isLoosePack, looseUnitPrice } from "@/lib/flavor-quantities";
 import { cashPaymentNote } from "@/lib/order-notes";
 import { HALF_AND_HALF_CATEGORY, halfAndHalfNote } from "@/lib/half-and-half";
 import { resolveItemChoices } from "@/lib/item-choices";
+import { bestPromotion } from "@/lib/promotions";
+import { getTodayPromotions } from "@/lib/queries/promotions";
 import { dateKeyAR, startOfDayAR } from "@/lib/date-ar";
 
 type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -102,9 +104,17 @@ export async function createSelfServiceOrder(
   });
   const productMap = new Map(products.map((p) => [p.id, p]));
 
+  // Una empanada suelta de "3 empanadas" viene con un solo gusto; con 3 es el paquete entero
+  // (lo mandan las pantallas que quedaron abiertas con la carta anterior).
+  const isLoose = (item: { productId: string; flavorIds: string[] }) => {
+    const product = productMap.get(item.productId);
+    return !!product && item.flavorIds.length === 1 && isLoosePack(product, product.category.name);
+  };
+
   for (const item of data.items) {
     const product = productMap.get(item.productId);
     if (!product) return { ok: false, error: "Hay un producto inválido en el pedido" };
+    if (isLoose(item)) continue;
     const dozen = product.allowsFlavors ? dozenUnits(product) : null;
     if (dozen ? item.flavorIds.length !== dozen : item.flavorIds.length > product.maxFlavors) {
       return { ok: false, error: `Revisá los gustos de ${product.name}` };
@@ -125,14 +135,30 @@ export async function createSelfServiceOrder(
   const lines = data.items.map((item, i) => {
     const first = productMap.get(item.productId)!;
     const second = item.halfProductId ? productMap.get(item.halfProductId)! : null;
-    if (!second) return { ...item, product: first, ...choices.items[i] };
+    if (!second && isLoose(item)) {
+      const unitPrice = looseUnitPrice(first.price);
+      return { ...item, product: first, unitPrice, notes: null, format: LOOSE_EMPANADA_NAME };
+    }
+    if (!second) {
+      return { ...item, product: first, ...choices.items[i], format: first.allowsFlavors ? first.name : null };
+    }
     const product = second.price > first.price ? second : first;
-    return { ...item, product, unitPrice: product.price, notes: halfAndHalfNote(first.name, second.name) };
+    return { ...item, product, unitPrice: product.price, notes: halfAndHalfNote(first.name, second.name), format: null };
   });
 
   const subtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
   const deliveryFee = data.type === "DELIVERY" ? SELF_SERVICE_DELIVERY_FEE : 0;
-  const total = subtotal + deliveryFee;
+  const promotion = bestPromotion(
+    await getTodayPromotions(),
+    lines.map((l) => ({
+      productId: l.product.id,
+      unitPrice: l.unitPrice,
+      quantity: l.quantity,
+      isHalf: !!l.halfProductId,
+    }))
+  );
+  const discount = promotion?.discount ?? 0;
+  const total = subtotal - discount + deliveryFee;
 
   if (data.paymentMethod === "CASH" && data.cashTendered! < total) {
     return { ok: false, error: "El monto con el que pagás no alcanza para el total del pedido" };
@@ -222,17 +248,17 @@ export async function createSelfServiceOrder(
         deliveryAddress: data.type === "DELIVERY" ? data.deliveryAddress || null : null,
         scheduledFor,
         subtotal,
-        discount: 0,
+        discount,
         total,
         notes,
         items: {
-          create: lines.map(({ product, quantity, unitPrice, notes, flavorIds }) => ({
+          create: lines.map(({ product, quantity, unitPrice, notes, flavorIds, format }) => ({
             productId: product.id,
             quantity,
             unitPrice,
             subtotal: unitPrice * quantity,
             notes,
-            format: product.allowsFlavors ? product.name : null,
+            format,
             flavors: flavorIds.length ? { create: flavorIds.map((flavorId) => ({ flavorId })) } : undefined,
           })),
         },
@@ -256,7 +282,7 @@ export async function createSelfServiceOrder(
         data: {
           cashRegisterId: openRegister.id,
           type: isMercadoPago ? CASH_MOVEMENT_TYPE.SALE_DIGITAL : CASH_MOVEMENT_TYPE.SALE_CASH,
-          amount: subtotal,
+          amount: subtotal - discount,
           paymentMethod: isMercadoPago ? PAYMENT_METHOD.MERCADOPAGO : PAYMENT_METHOD.CASH,
           description: `Venta pedido #${formatOrderNumber(order.channel, order.channelNumber)} (autoservicio)`,
           userId: null,
@@ -271,7 +297,7 @@ export async function createSelfServiceOrder(
         action: "order.self_service_create",
         entity: "Order",
         entityId: order.id,
-        metadata: JSON.stringify({ number: order.number, total }),
+        metadata: JSON.stringify({ number: order.number, total, ...(promotion && { promotion: promotion.name, discount }) }),
       },
     });
 

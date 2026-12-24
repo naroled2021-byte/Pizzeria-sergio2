@@ -5,7 +5,7 @@ import { SettingsPageClient } from "@/components/settings/settings-page-client";
 export default async function ConfiguracionPage() {
   await requirePermission("settings.manage");
 
-  const { settingsMap, hasCashPin, paymentMethods, categories, promotions } = await getSettingsPageData();
+  const { settingsMap, hasCashPin, paymentMethods, categories, promotions, promotionProducts } = await getSettingsPageData();
 
   return (
     <div className="flex flex-col gap-6 pb-8">
@@ -29,7 +29,9 @@ export default async function ConfiguracionPage() {
           startDate: p.startDate?.toISOString() ?? null,
           endDate: p.endDate?.toISOString() ?? null,
           active: p.active,
+          productIds: p.products.map((x) => x.productId),
         }))}
+        promotionProducts={promotionProducts}
       />
     </div>
   );

@@ -55,11 +55,16 @@ export async function getTicketSettings() {
 }
 
 export async function getSettingsPageData() {
-  const [settings, paymentMethods, categories, promotions] = await Promise.all([
+  const [settings, paymentMethods, categories, promotions, promotionProducts] = await Promise.all([
     db.setting.findMany(),
     db.paymentMethodConfig.findMany({ orderBy: { order: "asc" } }),
     db.category.findMany({ orderBy: { order: "asc" } }),
-    db.promotion.findMany({ orderBy: { name: "asc" } }),
+    db.promotion.findMany({ include: { products: true }, orderBy: { name: "asc" } }),
+    db.product.findMany({
+      where: { active: true },
+      select: { id: true, name: true, description: true, price: true, category: { select: { name: true } } },
+      orderBy: [{ category: { order: "asc" } }, { order: "asc" }, { name: "asc" }],
+    }),
   ]);
 
   // La clave de caja (hasheada) nunca viaja al navegador: solo se avisa si está configurada.
@@ -68,5 +73,5 @@ export async function getSettingsPageData() {
   );
   const hasCashPin = settings.some((s) => s.key === CASH_PIN_SETTING_KEY && s.value !== "");
 
-  return { settingsMap, hasCashPin, paymentMethods, categories, promotions };
+  return { settingsMap, hasCashPin, paymentMethods, categories, promotions, promotionProducts };
 }

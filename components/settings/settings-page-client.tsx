@@ -9,7 +9,8 @@ import { CategoriesTab } from "@/components/settings/categories-tab";
 import { PromotionsTab } from "@/components/settings/promotions-tab";
 import { PrintTab } from "@/components/settings/print-tab";
 import { AutoservicioTab } from "@/components/settings/autoservicio-tab";
-import type { CategoryRow, PaymentMethodRow, PromotionRow } from "@/components/settings/types";
+import { PROMOTIONS_ENABLED_KEY } from "@/lib/promotions";
+import type { CategoryRow, PaymentMethodRow, PromotionProductOption, PromotionRow } from "@/components/settings/types";
 
 export function SettingsPageClient({
   settingsMap,
@@ -17,12 +18,14 @@ export function SettingsPageClient({
   paymentMethods,
   categories,
   promotions,
+  promotionProducts,
 }: {
   settingsMap: Record<string, string>;
   hasCashPin: boolean;
   paymentMethods: PaymentMethodRow[];
   categories: CategoryRow[];
   promotions: PromotionRow[];
+  promotionProducts: PromotionProductOption[];
 }) {
   return (
     <Tabs defaultValue="general">
@@ -51,7 +54,11 @@ export function SettingsPageClient({
           <CategoriesTab categories={categories} />
         </TabsContent>
         <TabsContent value="promotions">
-          <PromotionsTab promotions={promotions} />
+          <PromotionsTab
+            promotions={promotions}
+            products={promotionProducts}
+            enabled={settingsMap[PROMOTIONS_ENABLED_KEY] === "true"}
+          />
         </TabsContent>
         <TabsContent value="print">
           <PrintTab settingsMap={settingsMap} />

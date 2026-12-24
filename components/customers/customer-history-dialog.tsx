@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getCustomerOrders } from "@/lib/actions/customer-actions";
+import { itemDisplayName } from "@/lib/half-and-half";
 import { currency, formatOrderNumber } from "@/lib/format";
 import { ORDER_STATUS_LABEL, ORDER_STATUS_COLOR } from "@/lib/constants";
 import type { CustomerRow } from "@/components/customers/types";
@@ -81,7 +82,7 @@ function HistoryBody({ customer }: { customer: CustomerRow }) {
                 <p className="truncate text-xs text-muted-foreground">
                   {new Date(order.createdAt).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" })}
                   {" · "}
-                  {order.items.map((it) => `${it.quantity}x ${it.notes ?? it.product.name}`).join(", ")}
+                  {order.items.map((it) => `${it.quantity}x ${it.notes ?? itemDisplayName(it)}`).join(", ")}
                 </p>
               </div>
               <span className="shrink-0 text-sm font-semibold tabular-nums">{currency.format(order.total)}</span>

@@ -1,3 +1,5 @@
+import { LOOSE_EMPANADA_NAME } from "@/lib/flavor-quantities";
+
 // Pizza mitad y mitad: el ítem se guarda con la pizza más cara (de ahí sale el precio) y las
 // dos mitades quedan en OrderItem.notes.
 
@@ -13,6 +15,11 @@ export function halvesFromNote(notes: string | null): string[] {
   return notes?.startsWith("1/2 ") ? notes.slice(4).split(" + 1/2 ") : [];
 }
 
-export function itemDisplayName(item: { notes: string | null; product: { name: string } }): string {
-  return halvesFromNote(item.notes).length > 0 ? HALF_AND_HALF_NAME : item.product.name;
+export function itemDisplayName(item: {
+  notes: string | null;
+  format: string | null;
+  product: { name: string };
+}): string {
+  if (halvesFromNote(item.notes).length > 0) return HALF_AND_HALF_NAME;
+  return item.format === LOOSE_EMPANADA_NAME ? LOOSE_EMPANADA_NAME : item.product.name;
 }

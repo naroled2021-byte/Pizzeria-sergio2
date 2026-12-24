@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/auth-helpers";
 import { CASH_MOVEMENT_TYPE, INVENTORY_MOVEMENT_TYPE, ORDER_STATUS, ORDER_TYPE, PAYMENT_METHOD } from "@/lib/constants";
 import { deductStockForSale } from "@/lib/stock-deduction";
 import { formatOrderNumber } from "@/lib/format";
-import { flavorLimit } from "@/lib/flavor-quantities";
+import { itemFlavorLimit, productShare } from "@/lib/flavor-quantities";
 import { halvesFromNote } from "@/lib/half-and-half";
 import { rebuildNotes } from "@/lib/order-notes";
 import { updateOrderSchema, type UpdateOrderInput } from "@/lib/validations/order";
@@ -21,15 +21,24 @@ const movableStatuses = [
   ORDER_STATUS.DELIVERED,
 ] as const;
 
-/** Lo que hay que descontar de stock: una pizza mitad y mitad descuenta media receta de cada sabor. */
-async function stockItemsFor(items: { productId: string; quantity: number; notes: string | null }[]) {
+type StockItem = {
+  productId: string;
+  quantity: number;
+  notes: string | null;
+  format: string | null;
+  product: { name: string; description: string | null; allowsFlavors: boolean };
+};
+
+/** Lo que hay que descontar de stock: una pizza mitad y mitad descuenta media receta de cada
+ *  sabor, y una empanada suelta un tercio de la receta de "3 empanadas". */
+async function stockItemsFor(items: StockItem[]) {
   const halfNames = items.flatMap((i) => halvesFromNote(i.notes));
   const halfProducts = halfNames.length > 0 ? await db.product.findMany({ where: { name: { in: halfNames } } }) : [];
   return items.flatMap((i) => {
     const halves = halvesFromNote(i.notes).map((name) => halfProducts.find((p) => p.name === name));
     return halves.length > 0 && halves.every(Boolean)
       ? halves.map((p) => ({ productId: p!.id, quantity: i.quantity / 2 }))
-      : [{ productId: i.productId, quantity: i.quantity }];
+      : [{ productId: i.productId, quantity: i.quantity * productShare(i) }];
   });
 }
 
@@ -40,7 +49,9 @@ export async function updateOrderStatus(orderId: string, status: string): Promis
     return { ok: false, error: "Estado inválido" };
   }
 
-  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  const order = await db.order.findUnique({ where: { id: orderId },
+    include: { items: { include: { product: true } } },
+  });
   if (!order) return { ok: false, error: "Pedido no encontrado" };
   if (order.status === ORDER_STATUS.CANCELLED) {
     return { ok: false, error: "Este pedido está cancelado" };
@@ -115,8 +126,9 @@ export async function updateOrder(input: UpdateOrderInput): Promise<ActionResult
     if (!product || (item.id ? existing?.productId !== item.productId : !product.active)) {
       return { ok: false, error: "Hay un producto inválido en el pedido" };
     }
-    if (product.allowsFlavors && item.flavorIds.length > flavorLimit(product)) {
-      return { ok: false, error: `${product.name} lleva hasta ${flavorLimit(product)} gustos` };
+    const limit = itemFlavorLimit({ format: existing?.format ?? null, product });
+    if (product.allowsFlavors && item.flavorIds.length > limit) {
+      return { ok: false, error: `${product.name} lleva hasta ${limit} gusto${limit > 1 ? "s" : ""}` };
     }
   }
   const flavorIds = [...new Set(data.items.flatMap((i) => i.flavorIds))];
@@ -128,6 +140,7 @@ export async function updateOrder(input: UpdateOrderInput): Promise<ActionResult
     ...i,
     product: productMap.get(i.productId)!,
     notes: i.id ? existingItems.get(i.id)!.notes : null,
+    format: i.id ? existingItems.get(i.id)!.format : null,
     subtotal: i.unitPrice * i.quantity,
   }));
   const subtotal = items.reduce((sum, i) => sum + i.subtotal, 0);
@@ -143,8 +156,8 @@ export async function updateOrder(input: UpdateOrderInput): Promise<ActionResult
   }
 
   // Los gustos no mueven stock: solo cuentan los productos y sus cantidades.
-  const stockKey = (list: { productId: string; quantity: number; notes: string | null }[]) =>
-    list.map((i) => `${i.productId}|${i.notes}|${i.quantity}`).sort().join();
+  const stockKey = (list: Omit<StockItem, "product">[]) =>
+    list.map((i) => `${i.productId}|${i.notes}|${i.format}|${i.quantity}`).sort().join();
   const stockChanged = stockKey(order.items) !== stockKey(items);
   const newStockItems = stockChanged ? await stockItemsFor(items) : [];
   const displayNumber = formatOrderNumber(order.channel, order.channelNumber);

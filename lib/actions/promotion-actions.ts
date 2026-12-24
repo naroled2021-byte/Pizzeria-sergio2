@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth-helpers";
+import type { z } from "zod";
+import { PROMOTIONS_ENABLED_KEY } from "@/lib/promotions";
 import { promotionSchema, type PromotionInput } from "@/lib/validations/settings";
 
 type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
-function toPromotionData(data: PromotionInput) {
+function toPromotionData(data: z.output<typeof promotionSchema>) {
   return {
     name: data.name,
     type: data.type,
@@ -25,7 +27,12 @@ export async function createPromotion(input: PromotionInput): Promise<ActionResu
   const parsed = promotionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
 
-  const promotion = await db.promotion.create({ data: toPromotionData(parsed.data) });
+  const promotion = await db.promotion.create({
+    data: {
+      ...toPromotionData(parsed.data),
+      products: { create: parsed.data.productIds.map((productId) => ({ productId })) },
+    },
+  });
 
   await db.auditLog.create({
     data: {
@@ -47,7 +54,13 @@ export async function updatePromotion(id: string, input: PromotionInput): Promis
   const parsed = promotionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
 
-  await db.promotion.update({ where: { id }, data: toPromotionData(parsed.data) });
+  await db.promotion.update({
+    where: { id },
+    data: {
+      ...toPromotionData(parsed.data),
+      products: { deleteMany: {}, create: parsed.data.productIds.map((productId) => ({ productId })) },
+    },
+  });
 
   await db.auditLog.create({
     data: {
@@ -61,6 +74,31 @@ export async function updatePromotion(id: string, input: PromotionInput): Promis
 
   revalidatePath("/admin/configuracion");
   revalidatePath("/admin/reportes");
+  return { ok: true, data: undefined };
+}
+
+/** Muestra u oculta el cuadro "Promos de hoy" de Autoservicio, junto con sus descuentos. */
+export async function setPromotionsEnabled(enabled: boolean): Promise<ActionResult> {
+  const session = await requirePermission("settings.manage");
+  const value = enabled === true ? "true" : "false";
+
+  await db.setting.upsert({
+    where: { key: PROMOTIONS_ENABLED_KEY },
+    update: { value },
+    create: { key: PROMOTIONS_ENABLED_KEY, value, group: "autoservicio" },
+  });
+
+  await db.auditLog.create({
+    data: {
+      userId: session.user.id,
+      action: "settings.toggle_promotions",
+      entity: "Setting",
+      metadata: JSON.stringify({ enabled: value === "true" }),
+    },
+  });
+
+  revalidatePath("/admin/configuracion");
+  revalidatePath("/autoservicio");
   return { ok: true, data: undefined };
 }
 

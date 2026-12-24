@@ -202,7 +202,7 @@ function HalfAndHalfItem({
   );
 }
 
-function MenuItem({
+export function MenuItem({
   product,
   flavors,
   quantity,
