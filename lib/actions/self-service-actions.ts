@@ -243,7 +243,7 @@ export async function createSelfServiceOrder(
       data: { orderId: order.id, method: isMercadoPago ? PAYMENT_METHOD.MERCADOPAGO : PAYMENT_METHOD.CASH, amount: total },
     });
 
-    // El stock se descuenta recién cuando alguien del local saca el pedido de "Nuevos"
+    // El stock se descuenta recién cuando alguien del local saca el pedido de "Por autorizar"
     // (ver updateOrderStatus), no acá — así un pedido que nunca se confirma no llega a
     // afectar el stock.
 

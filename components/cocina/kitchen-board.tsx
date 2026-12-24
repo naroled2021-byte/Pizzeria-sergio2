@@ -156,7 +156,7 @@ export function KitchenBoard({ orders }: { orders: KitchenOrder[] }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-20 text-center text-muted-foreground">
           <ChefHat className="size-16" strokeWidth={1.25} />
           <p className="text-xl font-medium text-foreground">No hay pedidos para preparar</p>
-          <p className="text-sm">Los pedidos nuevos de Autoservicio, Mostrador y Ventas aparecen acá.</p>
+          <p className="text-sm">Acá aparecen los de Mostrador y Ventas, y los de Autoservicio cuando se autorizan en Pedidos.</p>
         </div>
       ) : (
         <main className="grid flex-1 grid-cols-1 divide-y divide-white/15 lg:grid-cols-2 lg:divide-x lg:divide-y-0">

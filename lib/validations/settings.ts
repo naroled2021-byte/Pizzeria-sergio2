@@ -30,6 +30,7 @@ export const printSettingsSchema = z.object({
 
 export const autoservicioSettingsSchema = z.object({
   waitMinutes: z.coerce.number().int().min(0).max(180),
+  grillWaitMinutes: z.coerce.number().int().min(0).max(180),
   enabled: z.boolean(),
   mpAlias: z.string().trim().max(60).optional().or(z.literal("")),
   mpHolder: z.string().trim().max(80).optional().or(z.literal("")),
@@ -38,6 +39,7 @@ export const autoservicioSettingsSchema = z.object({
 
 export const autoservicioWaitMinutesSchema = z.object({
   waitMinutes: z.coerce.number().int().min(0).max(180),
+  grillWaitMinutes: z.coerce.number().int().min(0).max(180),
 });
 
 export const promotionSchema = z.object({

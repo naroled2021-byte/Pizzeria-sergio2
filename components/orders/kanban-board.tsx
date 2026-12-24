@@ -69,19 +69,25 @@ const counterColumns: Column[] = [
   { status: ORDER_STATUS.DELIVERED, title: "Entregados", next: null, nextLabel: null, prev: ORDER_STATUS.READY },
 ];
 
-// Autoservicio llega solo y se imprime al entrar (vía el agente local): de "Nuevos" pasa
-// directo a "Entregados", o antes a "Listo" desde Cocina, y al salir de "Nuevos" se descuenta el
-// stock (ver updateOrderStatus). "Nuevos" también muestra los que están en preparación o listos
-// para que no queden fuera del tablero. "Volver" los deja en preparación y no en "Nuevos": al salir de
-// "Nuevos" se descuenta stock, y volver ahí lo descontaría dos veces.
+// Autoservicio llega solo y espera en "Por autorizar". Al autorizarlo pasa a preparación: recién
+// ahí sale la comanda (la imprime el agente local, ver /api/print-queue), aparece en Cocina y se
+// descuenta el stock (ver updateOrderStatus). "En preparación" también muestra los que Cocina marcó
+// listos. De ahí no se vuelve a "Por autorizar": descontaría el stock dos veces.
 const selfServiceColumns: Column[] = [
   {
     status: ORDER_STATUS.RECEIVED,
-    title: "Nuevos",
+    title: "Por autorizar",
+    next: ORDER_STATUS.PREPARING,
+    nextLabel: "Autorizar",
+    prev: null,
+  },
+  {
+    status: ORDER_STATUS.PREPARING,
+    title: "En preparación",
     next: ORDER_STATUS.DELIVERED,
     nextLabel: "Entregar",
     prev: null,
-    alsoShows: [ORDER_STATUS.PREPARING, ORDER_STATUS.READY],
+    alsoShows: [ORDER_STATUS.READY],
   },
   { status: ORDER_STATUS.DELIVERED, title: "Entregados", next: null, nextLabel: null, prev: ORDER_STATUS.PREPARING },
 ];

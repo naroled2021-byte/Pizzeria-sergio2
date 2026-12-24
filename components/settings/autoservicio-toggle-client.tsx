@@ -14,15 +14,18 @@ import { cn } from "@/lib/utils";
 export function AutoservicioToggleClient({
   initialEnabled,
   initialWaitMinutes,
+  initialGrillWaitMinutes,
 }: {
   initialEnabled: boolean;
   initialWaitMinutes: number;
+  initialGrillWaitMinutes: number;
 }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(initialEnabled);
   const [isPending, startTransition] = useTransition();
 
   const [waitMinutes, setWaitMinutes] = useState(String(initialWaitMinutes));
+  const [grillWaitMinutes, setGrillWaitMinutes] = useState(String(initialGrillWaitMinutes));
   const [isSavingWait, startSavingWait] = useTransition();
 
   function handleToggle() {
@@ -41,12 +44,15 @@ export function AutoservicioToggleClient({
 
   function handleSaveWaitMinutes() {
     startSavingWait(async () => {
-      const res = await updateAutoservicioWaitMinutes({ waitMinutes: waitMinutes as never });
+      const res = await updateAutoservicioWaitMinutes({
+        waitMinutes: waitMinutes as never,
+        grillWaitMinutes: grillWaitMinutes as never,
+      });
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
-      toast.success("Demora estimada actualizada");
+      toast.success("Demoras actualizadas");
       router.refresh();
     });
   }
@@ -86,21 +92,32 @@ export function AutoservicioToggleClient({
           <p className="text-xs text-muted-foreground">
             Se muestra a los clientes cuando hacen un pedido. Dejalo en 0 para no mostrar ningún tiempo.
           </p>
-          <div className="flex gap-2">
-            <Input
-              id="waitMinutes"
-              type="number"
-              min={0}
-              max={180}
-              value={waitMinutes}
-              onChange={(e) => setWaitMinutes(e.target.value)}
-              placeholder="Ej: 15"
-            />
-            <Button variant="outline" disabled={isSavingWait} onClick={handleSaveWaitMinutes}>
-              {isSavingWait && <Loader2 className="size-4 animate-spin" />}
-              Guardar
-            </Button>
-          </div>
+          <Input
+            id="waitMinutes"
+            type="number"
+            min={0}
+            max={180}
+            value={waitMinutes}
+            onChange={(e) => setWaitMinutes(e.target.value)}
+            placeholder="Ej: 15"
+          />
+          <Label htmlFor="grillWaitMinutes" className="mt-2">
+            Demora de parrilla (minutos)
+          </Label>
+          <p className="text-xs text-muted-foreground">Para los pedidos que llevan algo de parrilla.</p>
+          <Input
+            id="grillWaitMinutes"
+            type="number"
+            min={0}
+            max={180}
+            value={grillWaitMinutes}
+            onChange={(e) => setGrillWaitMinutes(e.target.value)}
+            placeholder="Ej: 60"
+          />
+          <Button variant="outline" className="mt-2" disabled={isSavingWait} onClick={handleSaveWaitMinutes}>
+            {isSavingWait && <Loader2 className="size-4 animate-spin" />}
+            Guardar demoras
+          </Button>
         </div>
       </CardContent>
     </Card>

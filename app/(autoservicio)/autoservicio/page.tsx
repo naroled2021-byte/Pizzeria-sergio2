@@ -10,6 +10,7 @@ const DEFAULT_COVER_URL = "/pizza-rebanada-faltante-esta-cayendo-al-agua_1123417
 
 const SETTING_KEYS = [
   "autoservicio.waitMinutes",
+  "autoservicio.grillWaitMinutes",
   "autoservicio.enabled",
   "autoservicio.coverUrl",
   "business.name",
@@ -24,6 +25,7 @@ export default async function AutoservicioPage() {
   ]);
   const settingsMap = Object.fromEntries(autoservicioSettings.map((s) => [s.key, s.value]));
   const waitMinutes = Number(settingsMap["autoservicio.waitMinutes"]) || 0;
+  const grillWaitMinutes = Number(settingsMap["autoservicio.grillWaitMinutes"]) || 0;
   const enabled = settingsMap["autoservicio.enabled"] !== "false";
   const businessName = settingsMap["business.name"] || "Pizzería Sergio";
 
@@ -49,6 +51,7 @@ export default async function AutoservicioPage() {
   return (
     <AutoservicioClient
       waitMinutes={waitMinutes}
+      grillWaitMinutes={grillWaitMinutes}
       business={{
         name: businessName,
         address: settingsMap["business.address"] ?? "",

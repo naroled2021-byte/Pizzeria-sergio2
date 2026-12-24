@@ -107,6 +107,7 @@ export async function updateAutoservicioSettings(input: AutoservicioSettingsInpu
 
   await upsertSettings([
     ["autoservicio.waitMinutes", String(d.waitMinutes), "autoservicio"],
+    ["autoservicio.grillWaitMinutes", String(d.grillWaitMinutes), "autoservicio"],
     ["autoservicio.enabled", String(d.enabled), "autoservicio"],
     ["autoservicio.mpAlias", d.mpAlias || "", "autoservicio"],
     ["autoservicio.mpHolder", d.mpHolder || "", "autoservicio"],
@@ -153,14 +154,17 @@ export async function updateAutoservicioWaitMinutes(input: AutoservicioWaitMinut
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const d = parsed.data;
 
-  await upsertSettings([["autoservicio.waitMinutes", String(d.waitMinutes), "autoservicio"]]);
+  await upsertSettings([
+    ["autoservicio.waitMinutes", String(d.waitMinutes), "autoservicio"],
+    ["autoservicio.grillWaitMinutes", String(d.grillWaitMinutes), "autoservicio"],
+  ]);
 
   await db.auditLog.create({
     data: {
       userId: session.user.id,
       action: "settings.update_autoservicio_wait",
       entity: "Setting",
-      metadata: JSON.stringify({ waitMinutes: d.waitMinutes }),
+      metadata: JSON.stringify({ waitMinutes: d.waitMinutes, grillWaitMinutes: d.grillWaitMinutes }),
     },
   });
 

@@ -34,8 +34,9 @@ export async function GET(req: NextRequest) {
         where: {
           channel,
           printedAt: null,
-          // Se imprime apenas entra, sin esperar a que alguien lo confirme en "Nuevos".
-          status: { not: ORDER_STATUS.CANCELLED },
+          // Autoservicio entra en "Por autorizar" y no se imprime hasta que alguien lo autoriza en
+          // Pedidos. Mostrador nunca pasa por ahí: sale apenas se carga.
+          status: { notIn: [ORDER_STATUS.CANCELLED, ORDER_STATUS.RECEIVED] },
           createdAt: { gte: since },
         },
         include: {

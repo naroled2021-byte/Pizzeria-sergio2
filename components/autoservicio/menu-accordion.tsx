@@ -67,13 +67,6 @@ export function MenuAccordion({
 
             {open && (
               <ul className="divide-y divide-border bg-card">
-                {category.name === HALF_AND_HALF_CATEGORY && category.products.length >= 2 && (
-                  <HalfAndHalfItem
-                    pizzas={category.products}
-                    quantity={quantities[HALF_AND_HALF_NAME] ?? 0}
-                    onAdd={onAddHalfAndHalf}
-                  />
-                )}
                 {category.products.map((product) =>
                   hasProductChoices(product) ? (
                     <ProductChoiceItem
@@ -92,6 +85,13 @@ export function MenuAccordion({
                       onAdd={onAdd}
                     />
                   )
+                )}
+                {category.name === HALF_AND_HALF_CATEGORY && category.products.length >= 2 && (
+                  <HalfAndHalfItem
+                    pizzas={category.products}
+                    quantity={quantities[HALF_AND_HALF_NAME] ?? 0}
+                    onAdd={onAddHalfAndHalf}
+                  />
                 )}
               </ul>
             )}
@@ -256,8 +256,8 @@ function MenuItem({
       {picking && (
         <div className="mt-3 rounded-2xl bg-muted p-3">
           <p className="mb-2 text-xs text-muted-foreground">
-            {dozen ? `Elegí ${dozen} empanadas` : `Elegí hasta ${limit} gusto${limit > 1 ? "s" : ""}`} ({total}/{limit}).
-            {dozen && flavors.length > max && ` Hasta ${max} gustos distintos.`}
+            {dozen ? `Elegí ${dozen} empanada${dozen > 1 ? "s" : ""}` : `Elegí hasta ${limit} gusto${limit > 1 ? "s" : ""}`} ({total}/{limit}).
+            {dozen && dozen > max && flavors.length > max && ` Hasta ${max} gustos distintos.`}
           </p>
           <FlavorCounter flavors={flavors} counts={counts} onChange={setCounts} limit={limit} maxDistinct={max} />
           <Button className="mt-3 w-full" disabled={!canConfirm} onClick={confirmFlavors}>

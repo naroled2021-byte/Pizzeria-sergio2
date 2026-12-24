@@ -47,9 +47,9 @@ export async function updateOrderStatus(orderId: string, status: string): Promis
   }
 
   // El stock de Autoservicio se descuenta recién acá, no al crear el pedido — así un pedido
-  // que queda en "Nuevos" sin confirmar nunca llega a afectar el stock. Mostrador/Ventas se
+  // que queda en "Por autorizar" sin confirmar nunca llega a afectar el stock. Mostrador/Ventas se
   // crea directo en "En preparación" y ya descontó al crearse, así que esto nunca se dispara
-  // para esos (la condición exige que ANTES estuviera en "Nuevos").
+  // para esos (la condición exige que ANTES estuviera en "Por autorizar").
   const shouldDeductStock = order.status === ORDER_STATUS.RECEIVED && status !== ORDER_STATUS.RECEIVED;
 
   const stockItems = shouldDeductStock ? await stockItemsFor(order.items) : [];
@@ -215,7 +215,7 @@ export async function updateOrder(input: UpdateOrderInput): Promise<ActionResult
         });
         await tx.inventoryMovement.update({ where: { id: m.id }, data: { orderId: null } });
       }
-      // Un pedido en "Nuevos" todavía no descontó: lo hará al salir de ahí.
+      // Un pedido en "Por autorizar" todavía no descontó: lo hará al salir de ahí.
       if (order.status !== ORDER_STATUS.RECEIVED) {
         await deductStockForSale(tx, newStockItems, displayNumber, order.id, session.user.id);
       }

@@ -182,7 +182,7 @@ export async function cancelSale(orderId: string): Promise<ActionResult> {
 
     // Si el pedido ya había descontado stock (venta de Mostrador, o Autoservicio ya pasado
     // a "En preparación"), devolverlo — si no, no hay nada que devolver (todavía no se
-    // había descontado, por ejemplo si estaba en "Nuevos").
+    // había descontado, por ejemplo si estaba en "Por autorizar").
     const saleMovements = await tx.inventoryMovement.findMany({
       where: { orderId, type: INVENTORY_MOVEMENT_TYPE.SALE },
     });

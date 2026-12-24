@@ -8,11 +8,12 @@ export default async function DesactivarAutoservicioPage() {
   await requireSession();
 
   const settings = await db.setting.findMany({
-    where: { key: { in: ["autoservicio.enabled", "autoservicio.waitMinutes"] } },
+    where: { key: { in: ["autoservicio.enabled", "autoservicio.waitMinutes", "autoservicio.grillWaitMinutes"] } },
   });
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
   const enabled = settingsMap["autoservicio.enabled"] !== "false";
   const waitMinutes = Number(settingsMap["autoservicio.waitMinutes"]) || 0;
+  const grillWaitMinutes = Number(settingsMap["autoservicio.grillWaitMinutes"]) || 0;
 
   return (
     <div className="flex flex-col items-center gap-6 pb-8">
@@ -21,7 +22,11 @@ export default async function DesactivarAutoservicioPage() {
         <p className="text-sm text-muted-foreground">Activar/desactivar y ajustar la demora estimada</p>
       </div>
 
-      <AutoservicioToggleClient initialEnabled={enabled} initialWaitMinutes={waitMinutes} />
+      <AutoservicioToggleClient
+        initialEnabled={enabled}
+        initialWaitMinutes={waitMinutes}
+        initialGrillWaitMinutes={grillWaitMinutes}
+      />
     </div>
   );
 }

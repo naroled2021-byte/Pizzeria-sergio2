@@ -12,6 +12,7 @@ import { updateAutoservicioSettings } from "@/lib/actions/settings-actions";
 
 export function AutoservicioTab({ settingsMap }: { settingsMap: Record<string, string> }) {
   const [waitMinutes, setWaitMinutes] = useState(settingsMap["autoservicio.waitMinutes"] ?? "");
+  const [grillWaitMinutes, setGrillWaitMinutes] = useState(settingsMap["autoservicio.grillWaitMinutes"] ?? "");
   const [enabled, setEnabled] = useState(settingsMap["autoservicio.enabled"] !== "false");
   const [mpAlias, setMpAlias] = useState(settingsMap["autoservicio.mpAlias"] ?? "");
   const [mpHolder, setMpHolder] = useState(settingsMap["autoservicio.mpHolder"] ?? "");
@@ -25,6 +26,7 @@ export function AutoservicioTab({ settingsMap }: { settingsMap: Record<string, s
     startTransition(async () => {
       const res = await updateAutoservicioSettings({
         waitMinutes: waitMinutes as never,
+        grillWaitMinutes: grillWaitMinutes as never,
         enabled,
         mpAlias,
         mpHolder,
@@ -66,6 +68,20 @@ export function AutoservicioTab({ settingsMap }: { settingsMap: Record<string, s
           value={waitMinutes}
           onChange={(e) => setWaitMinutes(e.target.value)}
           placeholder="Ej: 15"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="grillWaitMinutes">Demora de parrilla (minutos)</Label>
+        <p className="text-xs text-muted-foreground">Para los pedidos que llevan algo de parrilla.</p>
+        <Input
+          id="grillWaitMinutes"
+          type="number"
+          min={0}
+          max={180}
+          value={grillWaitMinutes}
+          onChange={(e) => setGrillWaitMinutes(e.target.value)}
+          placeholder="Ej: 60"
         />
       </div>
 
